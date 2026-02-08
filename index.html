@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriPlan - Your Personalized Diet Solution</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .diet-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .bmi-indicator {
+            transition: all 0.3s ease;
+        }
+        .floating-label {
+            transform: translateY(-50%);
+            transition: all 0.2s ease;
+        }
+        input:focus + .floating-label,
+        input:not(:placeholder-shown) + .floating-label {
+            transform: translateY(-120%) scale(0.9);
+            background-color: white;
+            padding: 0 0.5rem;
+        }
+        
+        /* Navbar styles */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-active {
+            position: relative;
+            color: #8b5cf6 !important;
+        }
+        
+        .nav-active::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: #8b5cf6;
+            transition: all 0.3s ease;
+        }
+        
+        .mobile-nav {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+        
+        .mobile-nav.active {
+            max-height: 300px;
+        }
+        
+        /* Page container styles - IMPROVED */
+        .page-container {
+            position: relative;
+            width: 100%;
+            min-height: calc(100vh - 64px); /* Adjusted: Navbar height only */
+            overflow: hidden;
+            margin-top: 64px; /* Navbar height */
+            margin-bottom: 0 !important; /* REMOVED extra footer margin */
+        }
+        
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100%;
+            transform: translateX(100%);
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .page.active {
+            transform: translateX(0);
+            opacity: 1;
+            visibility: visible;
+            position: relative;
+        }
+        
+        .page.slide-left {
+            transform: translateX(-100%);
+        }
+        
+        .page.slide-right {
+            transform: translateX(100%);
+        }
+        
+        body {
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            background-color: #f9fafb;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* Ensure pages have proper height */
+        .page-content {
+            min-height: auto; /* Changed from fixed to auto */
+            padding-bottom: 0; /* Remove extra padding */
+        }
+        
+        /* Footer styles - FIXED */
+        footer {
+            position: relative;
+            z-index: 10;
+            background-color: #1f2937;
+            margin-top: auto; /* Pushes footer to bottom */
+        }
+        
+        /* Print styles */
+        @media print {
+            nav, footer, button, #print-plan, .no-print {
+                display: none !important;
+            }
+            .page {
+                position: relative !important;
+                transform: none !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                margin-top: 0 !important;
+            }
+            .page-container {
+                margin-top: 0 !important;
+                min-height: auto !important;
+            }
+        }
+        
+        /* ========== RESPONSIVE TEXT FIXES ========== */
+        
+        /* Base responsive font sizes */
+        html {
+            font-size: 16px;
+        }
+        
+        /* Mobile-first text scaling */
+        h1, .text-6xl {
+            font-size: clamp(2rem, 5vw, 3.75rem) !important;
+            line-height: 1.2;
+        }
+        
+        h2, .text-5xl {
+            font-size: clamp(1.75rem, 4vw, 3rem) !important;
+            line-height: 1.3;
+        }
+        
+        h3, .text-4xl {
+            font-size: clamp(1.5rem, 3.5vw, 2.25rem) !important;
+            line-height: 1.4;
+        }
+        
+        h4, .text-3xl {
+            font-size: clamp(1.25rem, 3vw, 1.875rem) !important;
+            line-height: 1.4;
+        }
+        
+        .text-2xl {
+            font-size: clamp(1.125rem, 2.5vw, 1.5rem) !important;
+            line-height: 1.5;
+        }
+        
+        .text-xl {
+            font-size: clamp(1rem, 2vw, 1.25rem) !important;
+            line-height: 1.5;
+        }
+        
+        p, .text-base {
+            font-size: clamp(0.875rem, 1.5vw, 1rem) !important;
+            line-height: 1.6;
+        }
+        
+        .text-sm {
+            font-size: clamp(0.75rem, 1.25vw, 0.875rem) !important;
+            line-height: 1.5;
+        }
+        
+        /* Stat numbers */
+        .stat-number {
+            font-size: clamp(2rem, 5vw, 3rem) !important;
+        }
+        
+        /* Button text */
+        button, .btn-text {
+            font-size: clamp(0.875rem, 1.5vw, 1rem) !important;
+        }
+        
+        /* Fix for mobile screens */
+        @media (max-width: 768px) {
+            .page {
+                padding-top: 0;
+            }
+            .page-container {
+                margin-top: 64px;
+                min-height: calc(100vh - 64px);
+            }
+            .grid-cols-3 {
+                grid-template-columns: 1fr;
+            }
+            
+            /* Adjust spacing for mobile */
+            .py-20 {
+                padding-top: 2rem !important;
+                padding-bottom: 2rem !important;
+            }
+            
+            .py-16 {
+                padding-top: 1.5rem !important;
+                padding-bottom: 1.5rem !important;
+            }
+            
+            .py-12 {
+                padding-top: 1rem !important;
+                padding-bottom: 1rem !important;
+            }
+            
+            /* Reduce padding on small screens */
+            .p-8 {
+                padding: 1.5rem !important;
+            }
+            
+            .p-6 {
+                padding: 1rem !important;
+            }
+            
+            /* Adjust button sizes */
+            .px-8 {
+                padding-left: 1.5rem !important;
+                padding-right: 1.5rem !important;
+            }
+            
+            .py-4 {
+                padding-top: 0.75rem !important;
+                padding-bottom: 0.75rem !important;
+            }
+        }
+        
+        /* Fix for small mobile screens */
+        @media (max-width: 480px) {
+            .flex.space-x-4 {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .flex.space-x-4 a, .flex.space-x-4 button {
+                width: 100%;
+                text-align: center;
+            }
+            .page-content {
+                padding: 0.5rem;
+            }
+            
+            /* Further reduce text sizes for very small screens */
+            h1 {
+                font-size: 1.75rem !important;
+            }
+            
+            h2 {
+                font-size: 1.5rem !important;
+            }
+            
+            h3 {
+                font-size: 1.25rem !important;
+            }
+            
+            .stat-number {
+                font-size: 1.75rem !important;
+            }
+        }
+        
+        /* Fix for tablet screens */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .text-6xl {
+                font-size: 2.5rem !important;
+            }
+            
+            .text-5xl {
+                font-size: 2.25rem !important;
+            }
+            
+            .text-4xl {
+                font-size: 2rem !important;
+            }
+            
+            .py-20 {
+                padding-top: 3rem !important;
+                padding-bottom: 3rem !important;
+            }
+        }
+        
+        /* Fix for floating labels on select elements */
+        select + .pointer-events-none {
+            pointer-events: none;
+        }
+        
+        /* Smooth animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* Feature cards */
+        .feature-card {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .feature-card:hover {
+            border-color: #8b5cf6;
+            transform: translateY(-10px);
+        }
+        
+        /* Testimonial styles */
+        .testimonial-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Progress bar */
+        .progress-bar {
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+        
+        /* Stats counter */
+        .stat-number {
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #764ba2, #667eea);
+        }
+        
+        /* Features section in home page */
+        .features-home-section {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        }
+        
+        /* Ensure proper spacing for features in home */
+        #home-page .page-content {
+            padding-bottom: 0;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <div class="text-2xl font-bold text-purple-600 flex items-center">
+                        <i class="fas fa-heartbeat mr-2"></i>
+                        <span>NutriPlan</span>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#home" class="text-purple-600 font-medium nav-active page-link" data-page="home">
+                        <i class="fas fa-home mr-2"></i>Home
+                    </a>
+                    <a href="#bmi" class="text-gray-600 hover:text-purple-600 transition page-link" data-page="bmi">
+                        <i class="fas fa-calculator mr-2"></i>BMI Calculator
+                    </a>
+                    <a href="#diet" class="text-gray-600 hover:text-purple-600 transition page-link" data-page="diet">
+                        <i class="fas fa-utensils mr-2"></i>Diet Plans
+                    </a>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="text-gray-600 focus:outline-none">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Navigation -->
+        <div id="mobile-nav" class="mobile-nav bg-white md:hidden">
+            <div class="px-4 py-2 space-y-4">
+                <a href="#home" class="block py-2 text-purple-600 font-medium nav-active page-link" data-page="home">
+                    <i class="fas fa-home mr-2"></i>Home
+                </a>
+                <a href="#bmi" class="block py-2 text-gray-600 hover:text-purple-600 transition page-link" data-page="bmi">
+                    <i class="fas fa-calculator mr-2"></i>BMI Calculator
+                </a>
+                <a href="#diet" class="block py-2 text-gray-600 hover:text-purple-600 transition page-link" data-page="diet">
+                    <i class="fas fa-utensils mr-2"></i>Diet Plans
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Container -->
+    <div class="page-container">
+        <!-- Home Page (Now with Features Section) -->
+        <div id="home-page" class="page active" data-page="home">
+            <div class="page-content">
+                <!-- Hero Section -->
+                <div class="gradient-bg text-white">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
+                        <div class="flex flex-col md:flex-row items-center">
+                            <div class="md:w-1/2 mb-10 md:mb-0">
+                                <h1 class="text-4xl md:text-6xl font-bold leading-tight mb-6">Transform Your Health with Personalized Nutrition</h1>
+                                <p class="text-xl mb-8 opacity-90">Get AI-powered customized meal plans based on your BMI, health conditions, and fitness goals. Start your journey to a healthier you today!</p>
+                                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                                    <button class="bg-white text-purple-600 px-8 py-4 rounded-full font-semibold hover:bg-gray-100 transition text-center text-lg flex items-center justify-center page-link" data-page="bmi">
+                                        <i class="fas fa-calculator mr-2"></i> Calculate BMI
+                                    </button>
+                                    <button class="border-2 border-white px-8 py-4 rounded-full font-semibold hover:bg-white hover:text-purple-600 transition text-center text-lg flex items-center justify-center page-link" data-page="diet">
+                                        <i class="fas fa-utensils mr-2"></i> Get Diet Plan
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="md:w-1/2 mt-8 md:mt-0">
+                                <div class="relative">
+                                    <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1035&q=80" alt="Healthy Food" class="rounded-lg shadow-2xl w-full h-auto">
+                                    <div class="absolute -bottom-4 -right-4 bg-white text-purple-600 p-6 rounded-lg shadow-xl hidden md:block">
+                                        <div class="text-3xl font-bold">5000+</div>
+                                        <div class="text-lg">Happy Users</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stats Section -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mt-16">
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+                                <div class="stat-number" id="stat1">0</div>
+                                <div class="text-white/80">Diet Plans Created</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+                                <div class="stat-number" id="stat2">0</div>
+                                <div class="text-white/80">BMI Calculated</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+                                <div class="stat-number" id="stat3">0</div>
+                                <div class="text-white/80">Success Stories</div>
+                            </div>
+                            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-6 text-center">
+                                <div class="stat-number" id="stat4">0</div>
+                                <div class="text-white/80">Active Users</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Features Section (Now in Home Page) -->
+                <div class="features-home-section py-16 md:py-20">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="text-center mb-12">
+                            <h2 class="text-4xl font-bold text-gray-800 mb-4">Why Choose NutriPlan?</h2>
+                            <p class="text-gray-600 max-w-3xl mx-auto text-lg">Discover the features that make us the best choice for your health journey</p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-purple-600 text-4xl mb-6">
+                                    <i class="fas fa-brain"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">AI-Powered Plans</h3>
+                                <p class="text-gray-600">Our algorithms analyze your data to create the most effective diet plans tailored to your needs.</p>
+                            </div>
+                            
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-green-600 text-4xl mb-6">
+                                    <i class="fas fa-user-md"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">Expert Designed</h3>
+                                <p class="text-gray-600">All plans are designed and reviewed by certified nutritionists and dietitians.</p>
+                            </div>
+                            
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-blue-600 text-4xl mb-6">
+                                    <i class="fas fa-mobile-alt"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">Mobile Friendly</h3>
+                                <p class="text-gray-600">Access your diet plans anytime, anywhere with our responsive mobile design.</p>
+                            </div>
+                            
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-yellow-600 text-4xl mb-6">
+                                    <i class="fas fa-chart-line"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">Progress Tracking</h3>
+                                <p class="text-gray-600">Track your progress with detailed analytics and visualization tools.</p>
+                            </div>
+                            
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-red-600 text-4xl mb-6">
+                                    <i class="fas fa-heart"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">Health Monitoring</h3>
+                                <p class="text-gray-600">Monitor key health metrics and get alerts for important changes.</p>
+                            </div>
+                            
+                            <div class="feature-card bg-white rounded-xl p-6 md:p-8 shadow-lg">
+                                <div class="text-indigo-600 text-4xl mb-6">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <h3 class="text-xl font-semibold mb-4">Community Support</h3>
+                                <p class="text-gray-600">Join our community for motivation, tips, and support from fellow users.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- How It Works -->
+                        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-6 md:p-12 text-white mb-16">
+                            <h3 class="text-3xl font-bold mb-8 text-center">How It Works</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                <div class="text-center">
+                                    <div class="bg-white/20 w-12 h-12 md:w-16 md:h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <span class="text-xl md:text-2xl font-bold">1</span>
+                                    </div>
+                                    <h4 class="text-xl font-semibold mb-3">Enter Your Details</h4>
+                                    <p class="opacity-90 text-sm md:text-base">Fill in your age, weight, height, and health goals</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="bg-white/20 w-12 h-12 md:w-16 md:h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <span class="text-xl md:text-2xl font-bold">2</span>
+                                    </div>
+                                    <h4 class="text-xl font-semibold mb-3">Get Your Plan</h4>
+                                    <p class="opacity-90 text-sm md:text-base">Receive a personalized diet plan in seconds</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="bg-white/20 w-12 h-12 md:w-16 md:h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <span class="text-xl md:text-2xl font-bold">3</span>
+                                    </div>
+                                    <h4 class="text-xl font-semibold mb-3">Track Progress</h4>
+                                    <p class="opacity-90 text-sm md:text-base">Monitor your health improvements over time</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Testimonials -->
+                        <div class="mb-16">
+                            <h3 class="text-3xl font-bold text-center mb-10 text-gray-800">Success Stories</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div class="testimonial-card p-6">
+                                    <div class="flex items-center mb-4">
+                                        <img src="https://images.unsplash.com/photo-1494790108755-2616b786d4d1?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full mr-4">
+                                        <div>
+                                            <h4 class="font-semibold">Sarah Johnson</h4>
+                                            <div class="flex text-yellow-400">
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600 italic">"Lost 15kg in 3 months with the personalized diet plan. Highly recommended!"</p>
+                                </div>
+                                <div class="testimonial-card p-6">
+                                    <div class="flex items-center mb-4">
+                                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full mr-4">
+                                        <div>
+                                            <h4 class="font-semibold">Mike Chen</h4>
+                                            <div class="flex text-yellow-400">
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600 italic">"The BMI calculator helped me understand my health better. Great tool!"</p>
+                                </div>
+                                <div class="testimonial-card p-6">
+                                    <div class="flex items-center mb-4">
+                                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80" alt="User" class="w-12 h-12 rounded-full mr-4">
+                                        <div>
+                                            <h4 class="font-semibold">Priya Sharma</h4>
+                                            <div class="flex text-yellow-400">
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                                <i class="fas fa-star"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600 italic">"Managing my diabetes became easier with the specialized diet plan. Thank you!"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BMI Calculator Page -->
+        <div id="bmi-page" class="page" data-page="bmi">
+            <div class="bg-gradient-to-br from-gray-50 to-purple-50 page-content">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <div class="text-center mb-12">
+                        <h2 class="text-4xl font-bold text-gray-800 mb-4">BMI Calculator</h2>
+                        <p class="text-gray-600 max-w-3xl mx-auto text-lg">Body Mass Index (BMI) is a simple calculation using a person's height and weight. The formula is BMI = kg/m² where kg is a person's weight in kilograms and m² is their height in meters squared.</p>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl shadow-xl p-6 md:p-10">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                            <div>
+                                <div class="flex items-center mb-8">
+                                    <div class="bg-purple-100 p-3 rounded-full mr-4">
+                                        <i class="fas fa-calculator text-purple-600 text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-2xl font-semibold text-gray-800">Calculate Your BMI</h3>
+                                        <p class="text-gray-600">Enter your details to get accurate BMI results</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="space-y-6">
+                                    <div class="relative">
+                                        <input type="number" id="height" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 focus:border-2 transition" min="50" max="250">
+                                        <label for="height" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">
+                                    
+                                        </label>
+                                        <div class="text-sm text-gray-400 mt-2" style="color: black;">Enter height between 50cm - 250cm</div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="number" id="weight" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 focus:border-2 transition" min="20" max="300">
+                                        <label for="weight" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">
+                            
+                                        </label>
+                                        <div class="text-sm text-gray-400 mt-2" style="color: black;">Enter weight between 20kg - 300kg</div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="number" id="age" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 focus:border-2 transition" min="1" max="120">
+                                        <label for="age" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">
+                        
+                                        </label>
+                                        <div class="text-sm text-gray-400 mt-2" style="color: black;">Enter age between 1 - 120 years</div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="gender" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 focus:border-2 transition appearance-none">
+                                            <option value="" disabled selected>Select Gender</option>
+                                            <option value="male">Male</option>
+                                            <option value="female">Female</option>
+                                            <option value="other">Other</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                        <label class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">
+                    
+                                        </label>
+                                    </div>
+                                    
+                                    <button id="calculate-bmi" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-xl font-semibold hover:from-purple-700 hover:to-indigo-700 transition text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                                        <i class="fas fa-calculator mr-2"></i>Calculate BMI
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl p-8 h-full flex flex-col border-2 border-purple-100">
+                                    <h3 class="text-2xl font-semibold mb-6 text-gray-800">Your Results</h3>
+                                    
+                                    <div id="bmi-result" class="text-center py-8 flex-1 flex flex-col justify-center">
+                                        <div class="text-gray-500">
+                                            <i class="fas fa-chart-line text-4xl mb-4 opacity-50"></i>
+                                            <div class="text-lg">Your BMI will appear here</div>
+                                            <div class="text-sm mt-2">Fill in your details and click Calculate</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-auto">
+                                        <div class="mb-6">
+                                            <div class="flex justify-between mb-2">
+                                                <span class="text-sm font-medium text-gray-600">BMI Scale</span>
+                                                <span id="bmi-value" class="text-sm font-medium text-purple-600">-</span>
+                                            </div>
+                                            <div class="progress-bar">
+                                                <div id="bmi-indicator" class="progress-fill" style="width: 0%;"></div>
+                                            </div>
+                                            <div class="flex justify-between text-xs text-gray-500 mt-2">
+                                                <span>Underweight</span>
+                                                <span>Normal</span>
+                                                <span>Overweight</span>
+                                                <span>Obese</span>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="bmi-category" class="mt-4 text-center font-medium text-xl mb-2"></div>
+                                        <div id="bmi-recommendation" class="text-sm text-gray-600 text-center"></div>
+                                        
+                                        <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+                                            <h4 class="font-semibold text-blue-800 mb-2 flex items-center">
+                                                <i class="fas fa-lightbulb mr-2"></i>Health Tip
+                                            </h4>
+                                            <div id="health-tip" class="text-blue-700 text-sm">
+                                                Maintaining a healthy BMI reduces the risk of chronic diseases.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- BMI Info Section -->
+                    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-xl p-6 shadow-lg">
+                            <div class="text-purple-600 text-2xl mb-3">
+                                <i class="fas fa-heart"></i>
+                            </div>
+                            <h4 class="font-semibold text-lg mb-2">Why BMI Matters</h4>
+                            <p class="text-gray-600 text-sm">BMI helps assess your health risks and is used by healthcare professionals worldwide.</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 shadow-lg">
+                            <div class="text-purple-600 text-2xl mb-3">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <h4 class="font-semibold text-lg mb-2">Healthy Range</h4>
+                            <p class="text-gray-600 text-sm">A BMI between 18.5 and 24.9 is considered healthy for most adults.</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-6 shadow-lg">
+                            <div class="text-purple-600 text-2xl mb-3">
+                                <i class="fas fa-running"></i>
+                            </div>
+                            <h4 class="font-semibold text-lg mb-2">Take Action</h4>
+                            <p class="text-gray-600 text-sm">Based on your BMI, get personalized diet and exercise recommendations.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-12 text-center">
+                        <button class="bg-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-purple-700 transition shadow-lg hover:shadow-xl page-link" data-page="home">
+                            <i class="fas fa-arrow-left mr-2"></i> Back to Home
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Diet Plan Page -->
+        <div id="diet-page" class="page" data-page="diet">
+            <div class="page-content">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <div class="text-center mb-12">
+                        <h2 class="text-4xl font-bold text-gray-800 mb-4">Personalized Diet Plans</h2>
+                        <p class="text-gray-600 max-w-3xl mx-auto text-lg">Get AI-powered customized meal plans based on your health profile, preferences, and goals. Our plans are designed by certified nutritionists.</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                        <!-- Standard Diet Plan -->
+                        <div class="bg-white rounded-2xl shadow-xl overflow-hidden diet-card transition border-2 border-transparent hover:border-purple-200">
+                            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 p-6 text-white">
+                                <div class="flex items-center">
+                                    <div class="bg-white/20 p-3 rounded-full mr-4">
+                                        <i class="fas fa-utensils text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-2xl font-semibold">Standard Diet Plan</h3>
+                                        <p class="opacity-90">Perfect for general health & weight management</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-6">
+                                    <div class="relative">
+                                        <input type="number" id="dp-age" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 transition" min="1" max="120">
+                                        <label for="dp-age" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">Age</label>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="number" id="dp-weight" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 transition" min="20" max="300">
+                                        <label for="dp-weight" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">Weight (kg)</label>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="number" id="dp-height" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 transition" min="50" max="250">
+                                        <label for="dp-height" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">Height (cm)</label>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="dp-activity" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 transition appearance-none">
+                                            <option value="" disabled selected>Select Activity Level</option>
+                                            <option value="sedentary">Sedentary (little or no exercise)</option>
+                                            <option value="light">Lightly active (light exercise 1-3 days/week)</option>
+                                            <option value="moderate">Moderately active (moderate exercise 3-5 days/week)</option>
+                                            <option value="active">Very active (hard exercise 6-7 days/week)</option>
+                                            <option value="extreme">Extremely active (very hard exercise & physical job)</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="dp-goal" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-purple-200 focus:border-purple-600 transition appearance-none">
+                                            <option value="" disabled selected>Select Goal</option>
+                                            <option value="weight-loss">Weight Loss</option>
+                                            <option value="weight-gain">Weight Gain</option>
+                                            <option value="maintain">Maintain Weight</option>
+                                            <option value="muscle">Build Muscle</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <button id="generate-standard-plan" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-xl font-semibold hover:from-purple-700 hover:to-indigo-700 transition text-lg shadow-lg hover:shadow-xl">
+                                        <i class="fas fa-magic mr-2"></i>Generate Diet Plan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Medical Condition Diet Plan -->
+                        <div class="bg-white rounded-2xl shadow-xl overflow-hidden diet-card transition border-2 border-transparent hover:border-green-200">
+                            <div class="bg-gradient-to-r from-green-600 to-emerald-600 p-6 text-white">
+                                <div class="flex items-center">
+                                    <div class="bg-white/20 p-3 rounded-full mr-4">
+                                        <i class="fas fa-heartbeat text-white text-2xl"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-2xl font-semibold">Medical Condition Diet</h3>
+                                        <p class="opacity-90">Specialized plans for health conditions</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-6">
+                                    <div class="relative">
+                                        <input type="number" id="md-age" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-200 focus:border-green-600 transition" min="1" max="120">
+                                        <label for="md-age" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">Age</label>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <input type="number" id="md-weight" placeholder=" " class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-200 focus:border-green-600 transition" min="20" max="300">
+                                        <label for="md-weight" class="floating-label absolute left-6 top-1/2 text-gray-500 pointer-events-none">Weight (kg)</label>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="md-condition" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-200 focus:border-green-600 transition appearance-none">
+                                            <option value="" disabled selected>Select Health Condition</option>
+                                            <option value="diabetes">Diabetes</option>
+                                            <option value="hypertension">Hypertension (High Blood Pressure)</option>
+                                            <option value="cholesterol">High Cholesterol</option>
+                                            <option value="thyroid">Thyroid Disorder</option>
+                                            <option value="pcos">PCOS</option>
+                                            <option value="kidney">Kidney Disease</option>
+                                            <option value="heart">Heart Disease</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="md-severity" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-200 focus:border-green-600 transition appearance-none">
+                                            <option value="" disabled selected>Select Condition Severity</option>
+                                            <option value="mild">Mild</option>
+                                            <option value="moderate">Moderate</option>
+                                            <option value="severe">Severe</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="relative">
+                                        <select id="md-allergies" class="w-full px-6 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-green-200 focus:border-green-600 transition appearance-none">
+                                            <option value="" disabled selected>Food Allergies (Optional)</option>
+                                            <option value="none">None</option>
+                                            <option value="nuts">Nuts</option>
+                                            <option value="dairy">Dairy</option>
+                                            <option value="gluten">Gluten</option>
+                                            <option value="seafood">Seafood</option>
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-6 text-gray-700">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <button id="generate-medical-plan" class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4 rounded-xl font-semibold hover:from-green-700 hover:to-emerald-700 transition text-lg shadow-lg hover:shadow-xl">
+                                        <i class="fas fa-stethoscope mr-2"></i>Generate Specialized Plan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Diet Plan Results -->
+                    <div id="diet-plan-results" class="bg-white rounded-2xl shadow-xl p-6 md:p-10 hidden fade-in">
+                        <div class="flex flex-col lg:flex-row justify-between items-center mb-8 gap-6">
+                            <div>
+                                <h3 class="text-3xl font-bold text-gray-800">Your Personalized Diet Plan</h3>
+                                <p class="text-gray-600">Generated just for you based on your inputs</p>
+                            </div>
+                            <div class="flex flex-wrap gap-4">
+                                <button id="print-plan" class="bg-gray-100 text-gray-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-200 transition no-print flex items-center">
+                                    <i class="fas fa-print mr-2"></i>Print Plan
+                                </button>
+                                <button class="bg-purple-100 text-purple-600 px-6 py-3 rounded-lg font-semibold hover:bg-purple-200 transition flex items-center" onclick="resetDietForm()">
+                                    <i class="fas fa-redo mr-2"></i>New Plan
+                                </button>
+                                <button class="bg-green-100 text-green-600 px-6 py-3 rounded-lg font-semibold hover:bg-green-200 transition flex items-center" onclick="saveDietPlan()">
+                                    <i class="fas fa-save mr-2"></i>Save Plan
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="plan-summary" class="mb-10 p-6 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl border border-purple-100">
+                            <h4 class="font-semibold text-xl mb-4 text-gray-800 flex items-center">
+                                <i class="fas fa-clipboard-list mr-3 text-purple-600"></i>Plan Summary
+                            </h4>
+                            <div id="summary-content" class="text-gray-700 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+                            <div class="border-2 border-purple-100 rounded-xl p-6 bg-white">
+                                <div class="flex items-center mb-6">
+                                    <div class="bg-purple-100 p-3 rounded-full mr-4">
+                                        <i class="fas fa-sun text-purple-600 text-xl"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-xl text-gray-800">Breakfast</h4>
+                                </div>
+                                <div id="breakfast-plan" class="text-gray-600 space-y-4"></div>
+                            </div>
+                            
+                            <div class="border-2 border-blue-100 rounded-xl p-6 bg-white">
+                                <div class="flex items-center mb-6">
+                                    <div class="bg-blue-100 p-3 rounded-full mr-4">
+                                        <i class="fas fa-sun text-blue-600 text-xl"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-xl text-gray-800">Lunch</h4>
+                                </div>
+                                <div id="lunch-plan" class="text-gray-600 space-y-4"></div>
+                            </div>
+                            
+                            <div class="border-2 border-indigo-100 rounded-xl p-6 bg-white">
+                                <div class="flex items-center mb-6">
+                                    <div class="bg-indigo-100 p-3 rounded-full mr-4">
+                                        <i class="fas fa-moon text-indigo-600 text-xl"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-xl text-gray-800">Dinner</h4>
+                                </div>
+                                <div id="dinner-plan" class="text-gray-600 space-y-4"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Snacks Section -->
+                        <div class="mb-10">
+                            <h4 class="font-semibold text-xl mb-6 text-gray-800 flex items-center">
+                                <i class="fas fa-apple-alt mr-3 text-green-600"></i>Recommended Snacks
+                            </h4>
+                            <div id="snacks-plan" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <div class="p-6 bg-yellow-50 rounded-xl border border-yellow-100">
+                                <h4 class="font-semibold text-lg mb-4 text-yellow-800 flex items-center">
+                                    <i class="fas fa-exclamation-circle mr-2"></i>Important Notes
+                                </h4>
+                                <div id="plan-notes" class="text-yellow-700 text-sm space-y-2"></div>
+                            </div>
+                            
+                            <div class="p-6 bg-blue-50 rounded-xl border border-blue-100">
+                                <h4 class="font-semibold text-lg mb-4 text-blue-800 flex items-center">
+                                    <i class="fas fa-dumbbell mr-2"></i>Exercise Recommendations
+                                </h4>
+                                <div id="exercise-recommendations" class="text-blue-700 text-sm space-y-2">
+                                    <p>• 30 minutes of moderate exercise daily</p>
+                                    <p>• Include both cardio and strength training</p>
+                                    <p>• Stay hydrated during workouts</p>
+                                    <p>• Consult doctor before starting new exercises</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-12 text-center">
+                        <button class="bg-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-purple-700 transition shadow-lg hover:shadow-xl page-link" data-page="home">
+                            <i class="fas fa-arrow-left mr-2"></i> Back to Home
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-12 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center mb-4">
+                        <div class="text-2xl font-bold text-purple-400 mr-2">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold">NutriPlan</h3>
+                    </div>
+                    <p class="text-gray-400 mb-4">Your personalized nutrition solution for a healthier lifestyle.</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-lg mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><button class="text-gray-400 hover:text-white transition page-link" data-page="home">Home</button></li>
+                        <li><button class="text-gray-400 hover:text-white transition page-link" data-page="bmi">BMI Calculator</button></li>
+                        <li><button class="text-gray-400 hover:text-white transition page-link" data-page="diet">Diet Plans</button></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-lg mb-4">Resources</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">Nutrition Blog</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">Healthy Recipes</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">Fitness Tips</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition">Wellness Guide</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold text-lg mb-4">Contact Us</h4>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <i class="fas fa-envelope text-purple-400 mt-1 mr-3"></i>
+                            <span class="text-gray-400">abhishekp@nutriplan.com</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-phone-alt text-purple-400 mt-1 mr-3"></i>
+                            <span class="text-gray-400">+91 91257 16436</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-map-marker-alt text-purple-400 mt-1 mr-3"></i>
+                            <span class="text-gray-400">Raipur, India</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-700 mt-12 pt-8 text-center text-gray-400">
+                <p>&copy; 2023 NutriPlan. All rights reserved. | <a href="#" class="hover:text-white transition">Privacy Policy</a> | <a href="#" class="hover:text-white transition">Terms of Service</a></p>
+                <p class="mt-2 text-sm">Designed with <i class="fas fa-heart text-red-500"></i> for health enthusiasts</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Page Navigation System - MODIFIED (removed features page)
+        class PageManager {
+            constructor() {
+                this.currentPage = 'home';
+                this.pages = ['home', 'bmi', 'diet']; // Removed 'features' from pages
+                this.init();
+            }
+            
+            init() {
+                // Set up page links
+                document.querySelectorAll('.page-link').forEach(link => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const targetPage = link.getAttribute('data-page');
+                        this.navigateTo(targetPage);
+                        
+                        // Close mobile menu if open
+                        const mobileNav = document.getElementById('mobile-nav');
+                        const mobileMenuButton = document.getElementById('mobile-menu-button');
+                        if (mobileNav && mobileNav.classList.contains('active')) {
+                            mobileNav.classList.remove('active');
+                            const icon = mobileMenuButton.querySelector('i');
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        }
+                    });
+                });
+                
+                // Mobile menu toggle
+                const mobileMenuButton = document.getElementById('mobile-menu-button');
+                const mobileNav = document.getElementById('mobile-nav');
+                
+                if (mobileMenuButton) {
+                    mobileMenuButton.addEventListener('click', function() {
+                        mobileNav.classList.toggle('active');
+                        
+                        // Change icon based on menu state
+                        const icon = mobileMenuButton.querySelector('i');
+                        if (mobileNav.classList.contains('active')) {
+                            icon.classList.remove('fa-bars');
+                            icon.classList.add('fa-times');
+                        } else {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-bars');
+                        }
+                    });
+                }
+                
+                // Initialize first page
+                this.updateActiveNav();
+                this.updateURL();
+                
+                // Initialize stats counter
+                this.initStatsCounter();
+            }
+            
+            navigateTo(pageName) {
+                if (!this.pages.includes(pageName) || pageName === this.currentPage) return;
+                
+                const currentPageElement = document.getElementById(`${this.currentPage}-page`);
+                const targetPageElement = document.getElementById(`${pageName}-page`);
+                
+                if (!currentPageElement || !targetPageElement) return;
+                
+                // Determine slide direction
+                const currentIndex = this.pages.indexOf(this.currentPage);
+                const targetIndex = this.pages.indexOf(pageName);
+                const direction = targetIndex > currentIndex ? 'slide-left' : 'slide-right';
+                
+                // Add exit animation to current page
+                currentPageElement.classList.add(direction);
+                currentPageElement.classList.remove('active');
+                
+                // Show target page with entry animation
+                setTimeout(() => {
+                    targetPageElement.classList.remove('slide-left', 'slide-right');
+                    targetPageElement.classList.add('active');
+                    
+                    // Reset scroll position for new page
+                    window.scrollTo(0, 0);
+                    
+                    // Update current page and nav
+                    this.currentPage = pageName;
+                    this.updateActiveNav();
+                    this.updateURL();
+                    
+                    // Hide diet plan results if going to diet page
+                    if (pageName === 'diet') {
+                        document.getElementById('diet-plan-results').classList.add('hidden');
+                    }
+                }, 300);
+            }
+            
+            updateActiveNav() {
+                // Update navbar links
+                document.querySelectorAll('nav a').forEach(link => {
+                    link.classList.remove('text-purple-600', 'nav-active');
+                    link.classList.add('text-gray-600');
+                    
+                    if (link.getAttribute('data-page') === this.currentPage) {
+                        link.classList.remove('text-gray-600');
+                        link.classList.add('text-purple-600', 'nav-active');
+                    }
+                });
+                
+                // Update mobile nav links
+                document.querySelectorAll('#mobile-nav a').forEach(link => {
+                    link.classList.remove('text-purple-600', 'nav-active');
+                    link.classList.add('text-gray-600');
+                    
+                    if (link.getAttribute('data-page') === this.currentPage) {
+                        link.classList.remove('text-gray-600');
+                        link.classList.add('text-purple-600', 'nav-active');
+                    }
+                });
+            }
+            
+            updateURL() {
+                // Update URL without page reload
+                history.pushState(null, null, `#${this.currentPage}`);
+            }
+            
+            initStatsCounter() {
+                // Animated stats counter
+                const stats = {
+                    stat1: { target: 12500, current: 0, increment: 125 },
+                    stat2: { target: 8900, current: 0, increment: 89 },
+                    stat3: { target: 3200, current: 0, increment: 32 },
+                    stat4: { target: 5400, current: 0, increment: 54 }
+                };
+                
+                const animateStats = () => {
+                    let allComplete = true;
+                    
+                    for (const statId in stats) {
+                        const stat = stats[statId];
+                        if (stat.current < stat.target) {
+                            stat.current = Math.min(stat.current + stat.increment, stat.target);
+                            document.getElementById(statId).textContent = stat.current.toLocaleString();
+                            allComplete = false;
+                        }
+                    }
+                    
+                    if (!allComplete) {
+                        requestAnimationFrame(animateStats);
+                    }
+                };
+                
+                // Start animation after a delay
+                setTimeout(animateStats, 1000);
+            }
+        }
+
+        // Initialize page manager
+        const pageManager = new PageManager();
+
+        // BMI Calculator Functionality
+        document.getElementById('calculate-bmi')?.addEventListener('click', function() {
+            const height = parseFloat(document.getElementById('height').value) / 100;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const age = parseInt(document.getElementById('age').value);
+            const gender = document.getElementById('gender').value;
+            
+            if (isNaN(height) || height <= 0 || isNaN(weight) || weight <= 0 || isNaN(age) || age <= 0 || !gender) {
+                alert('Please fill in all fields with valid values.');
+                return;
+            }
+            
+            if (height > 2.5 || height < 0.5) {
+                alert('Please enter a valid height between 50cm and 250cm.');
+                return;
+            }
+            
+            if (weight > 300 || weight < 20) {
+                alert('Please enter a valid weight between 20kg and 300kg.');
+                return;
+            }
+            
+            if (age > 120 || age < 1) {
+                alert('Please enter a valid age between 1 and 120 years.');
+                return;
+            }
+            
+            const bmi = weight / (height * height);
+            const roundedBMI = bmi.toFixed(1);
+            
+            // Display BMI result
+            document.getElementById('bmi-result').innerHTML = `
+                <div class="text-6xl font-bold text-purple-600 mb-2">${roundedBMI}</div>
+                <div class="text-gray-600 mb-4">Body Mass Index</div>
+                <div class="text-sm text-gray-500">Gender: ${gender.charAt(0).toUpperCase() + gender.slice(1)} | Age: ${age}</div>
+            `;
+            
+            // Update BMI value display
+            document.getElementById('bmi-value').textContent = `${roundedBMI} BMI`;
+            
+            // Update BMI indicator position
+            let indicatorPosition = 0;
+            let category = '';
+            let recommendation = '';
+            let healthTip = '';
+            
+            if (bmi < 18.5) {
+                indicatorPosition = (bmi / 18.5) * 25;
+                category = 'Underweight';
+                recommendation = 'You may need to gain weight. Consider consulting a nutritionist for a healthy weight gain plan.';
+                healthTip = 'Focus on nutrient-dense foods and regular meals to gain weight healthily.';
+            } else if (bmi >= 18.5 && bmi < 25) {
+                indicatorPosition = 25 + ((bmi - 18.5) / (25 - 18.5)) * 25;
+                category = 'Normal weight';
+                recommendation = 'Your weight is in the healthy range. Maintain your current lifestyle with balanced nutrition and regular exercise.';
+                healthTip = 'Continue with balanced diet and regular exercise to maintain your healthy weight.';
+            } else if (bmi >= 25 && bmi < 30) {
+                indicatorPosition = 50 + ((bmi - 25) / (30 - 25)) * 25;
+                category = 'Overweight';
+                recommendation = 'Consider losing weight for better health. Focus on a balanced diet and increased physical activity.';
+                healthTip = 'Aim for gradual weight loss of 0.5-1kg per week through diet and exercise.';
+            } else {
+                indicatorPosition = 75 + ((Math.min(bmi, 40) - 30) / (40 - 30)) * 25;
+                category = 'Obese';
+                recommendation = 'It is recommended to lose weight. Consult with a healthcare professional for a personalized weight loss plan.';
+                healthTip = 'Consult a healthcare provider for a safe weight loss plan and regular monitoring.';
+            }
+            
+            document.getElementById('bmi-indicator').style.width = `${indicatorPosition}%`;
+            document.getElementById('bmi-category').textContent = category;
+            document.getElementById('bmi-category').className = 'mt-4 text-center font-medium text-2xl ' + 
+                (bmi < 18.5 ? 'text-blue-600' : 
+                 bmi < 25 ? 'text-green-600' : 
+                 bmi < 30 ? 'text-yellow-600' : 'text-red-600');
+            
+            document.getElementById('bmi-recommendation').textContent = recommendation;
+            document.getElementById('health-tip').textContent = healthTip;
+        });
+        
+        // Standard Diet Plan Generator
+        document.getElementById('generate-standard-plan')?.addEventListener('click', function() {
+            const age = parseInt(document.getElementById('dp-age').value);
+            const weight = parseFloat(document.getElementById('dp-weight').value);
+            const height = parseFloat(document.getElementById('dp-height').value);
+            const activity = document.getElementById('dp-activity').value;
+            const goal = document.getElementById('dp-goal').value;
+            
+            if (isNaN(age) || isNaN(weight) || isNaN(height) || !activity || !goal) {
+                alert('Please fill in all fields for the standard diet plan.');
+                return;
+            }
+            
+            if (age > 120 || age < 1) {
+                alert('Please enter a valid age between 1 and 120.');
+                return;
+            }
+            
+            if (weight > 300 || weight < 20) {
+                alert('Please enter a valid weight between 20kg and 300kg.');
+                return;
+            }
+            
+            if (height > 250 || height < 50) {
+                alert('Please enter a valid height between 50cm and 250cm.');
+                return;
+            }
+            
+            // Calculate BMI for summary
+            const heightM = height / 100;
+            const bmi = (weight / (heightM * heightM)).toFixed(1);
+            
+            // Generate plan based on inputs
+            let calorieNeeds = 0;
+            let protein = 0;
+            let carbs = 0;
+            let fats = 0;
+            
+            // Simplified calculation (Harris-Benedict equation)
+            let bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+            if (age > 18 && age < 30) bmr += 50;
+            else if (age > 50) bmr -= 50;
+            
+            // Activity multiplier
+            switch(activity) {
+                case 'sedentary': calorieNeeds = bmr * 1.2; break;
+                case 'light': calorieNeeds = bmr * 1.375; break;
+                case 'moderate': calorieNeeds = bmr * 1.55; break;
+                case 'active': calorieNeeds = bmr * 1.725; break;
+                case 'extreme': calorieNeeds = bmr * 1.9; break;
+            }
+            
+            // Adjust based on goal
+            switch(goal) {
+                case 'weight-loss': calorieNeeds *= 0.8; break; // 20% deficit
+                case 'weight-gain': calorieNeeds *= 1.2; break; // 20% surplus
+                case 'muscle': calorieNeeds *= 1.15; break; // 15% surplus for muscle
+                // 'maintain' uses calculated value as is
+            }
+            
+            calorieNeeds = Math.round(calorieNeeds);
+            protein = Math.round(weight * (goal === 'muscle' ? 2.2 : 1.8));
+            carbs = Math.round((calorieNeeds * 0.45) / 4); // 45% of calories from carbs
+            fats = Math.round((calorieNeeds * 0.3) / 9); // 30% of calories from fats
+            
+            // Goal description
+            const goalText = {
+                'weight-loss': 'Weight Loss',
+                'weight-gain': 'Weight Gain',
+                'maintain': 'Weight Maintenance',
+                'muscle': 'Muscle Building'
+            }[goal];
+            
+            // Activity description
+            const activityText = document.getElementById('dp-activity').options[document.getElementById('dp-activity').selectedIndex].text;
+            
+            // Set summary
+            document.getElementById('summary-content').innerHTML = `
+                <div>
+                    <p class="font-semibold text-purple-600">Personal Profile</p>
+                    <p>Age: ${age} years | Weight: ${weight} kg | Height: ${height} cm</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Health Metrics</p>
+                    <p>BMI: ${bmi} | Goal: ${goalText}</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Activity Level</p>
+                    <p>${activityText}</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Daily Calorie Needs</p>
+                    <p class="text-2xl font-bold">${calorieNeeds} kcal</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Macronutrients</p>
+                    <p>Protein: ${protein}g | Carbs: ${carbs}g | Fats: ${fats}g</p>
+                </div>
+            `;
+            
+            // Generate meal plan
+            generateStandardMealPlan(calorieNeeds, protein, carbs, fats, goal);
+            
+            // Show results
+            const dietPlanResults = document.getElementById('diet-plan-results');
+            dietPlanResults.classList.remove('hidden');
+            dietPlanResults.classList.add('fade-in');
+            
+            // Smooth scroll to results within the page
+            setTimeout(() => {
+                dietPlanResults.scrollIntoView({ behavior: 'smooth' });
+            }, 500);
+        });
+        
+        // Medical Condition Diet Plan Generator
+        document.getElementById('generate-medical-plan')?.addEventListener('click', function() {
+            const age = parseInt(document.getElementById('md-age').value);
+            const weight = parseFloat(document.getElementById('md-weight').value);
+            const condition = document.getElementById('md-condition').value;
+            const severity = document.getElementById('md-severity').value;
+            const allergies = document.getElementById('md-allergies').value;
+            
+            if (isNaN(age) || isNaN(weight) || !condition || !severity) {
+                alert('Please fill in all required fields for the medical condition diet plan.');
+                return;
+            }
+            
+            if (age > 120 || age < 1) {
+                alert('Please enter a valid age between 1 and 120.');
+                return;
+            }
+            
+            if (weight > 300 || weight < 20) {
+                alert('Please enter a valid weight between 20kg and 300kg.');
+                return;
+            }
+            
+            // Condition description
+            const conditionText = document.getElementById('md-condition').options[document.getElementById('md-condition').selectedIndex].text;
+            const allergiesText = allergies === 'none' ? 'No allergies' : `Allergies: ${allergies}`;
+            
+            // Set summary
+            document.getElementById('summary-content').innerHTML = `
+                <div>
+                    <p class="font-semibold text-purple-600">Personal Profile</p>
+                    <p>Age: ${age} years | Weight: ${weight} kg</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Health Condition</p>
+                    <p>${conditionText} (${severity})</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Dietary Restrictions</p>
+                    <p>${allergiesText}</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Recommended Calories</p>
+                    <p class="text-2xl font-bold">${Math.round(weight * 25)} kcal</p>
+                </div>
+                <div>
+                    <p class="font-semibold text-purple-600">Special Instructions</p>
+                    <p>Consult with healthcare provider regularly</p>
+                </div>
+            `;
+            
+            // Generate specialized meal plan
+            generateMedicalMealPlan(condition, severity, weight, allergies);
+            
+            // Show results
+            const dietPlanResults = document.getElementById('diet-plan-results');
+            dietPlanResults.classList.remove('hidden');
+            dietPlanResults.classList.add('fade-in');
+            
+            // Smooth scroll to results within the page
+            setTimeout(() => {
+                dietPlanResults.scrollIntoView({ behavior: 'smooth' });
+            }, 500);
+        });
+        
+        // Print Plan
+        document.getElementById('print-plan')?.addEventListener('click', function() {
+            window.print();
+        });
+        
+        // Reset diet form
+        window.resetDietForm = function() {
+            document.getElementById('diet-plan-results').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        
+        // Save diet plan
+        window.saveDietPlan = function() {
+            alert('Diet plan saved successfully! You can access it anytime from your profile.');
+        };
+        
+        // Helper functions for meal plan generation
+        function generateStandardMealPlan(calories, protein, carbs, fats, goal) {
+            // Breakfast options based on goal
+            const breakfastOptions = {
+                'weight-loss': [
+                    "Greek yogurt with berries and almonds (250 kcal)",
+                    "Vegetable omelet with spinach (280 kcal)",
+                    "Oatmeal with chia seeds and apple (270 kcal)"
+                ],
+                'weight-gain': [
+                    "Scrambled eggs with whole wheat toast and avocado (450 kcal)",
+                    "Protein smoothie with banana, oats, and peanut butter (500 kcal)",
+                    "Pancakes with maple syrup and berries (480 kcal)"
+                ],
+                'maintain': [
+                    "Oatmeal with nuts and honey (350 kcal)",
+                    "Whole grain toast with eggs and vegetables (380 kcal)",
+                    "Smoothie bowl with granola (360 kcal)"
+                ],
+                'muscle': [
+                    "Egg white omelet with turkey and vegetables (400 kcal)",
+                    "Cottage cheese with pineapple and walnuts (380 kcal)",
+                    "Protein pancakes with Greek yogurt (420 kcal)"
+                ]
+            };
+            
+            // Lunch options based on goal
+            const lunchOptions = {
+                'weight-loss': [
+                    "Grilled chicken salad with olive oil (400 kcal)",
+                    "Quinoa bowl with roasted vegetables (420 kcal)",
+                    "Lentil soup with side salad (380 kcal)"
+                ],
+                'weight-gain': [
+                    "Chicken breast with brown rice and vegetables (650 kcal)",
+                    "Beef stir-fry with noodles (700 kcal)",
+                    "Salmon with sweet potato and broccoli (680 kcal)"
+                ],
+                'maintain': [
+                    "Turkey wrap with whole wheat tortilla (500 kcal)",
+                    "Vegetable curry with basmati rice (520 kcal)",
+                    "Tuna salad with whole grain bread (480 kcal)"
+                ],
+                'muscle': [
+                    "Grilled fish with quinoa and asparagus (550 kcal)",
+                    "Lean beef with brown rice and green beans (600 kcal)",
+                    "Chicken breast with sweet potato and vegetables (580 kcal)"
+                ]
+            };
+            
+            // Dinner options based on goal
+            const dinnerOptions = {
+                'weight-loss': [
+                    "Baked fish with steamed vegetables (350 kcal)",
+                    "Vegetable stir-fry with tofu (380 kcal)",
+                    "Chicken soup with vegetables (320 kcal)"
+                ],
+                'weight-gain': [
+                    "Pasta with meat sauce and cheese (600 kcal)",
+                    "Chicken curry with rice (650 kcal)",
+                    "Pizza with lean toppings (620 kcal)"
+                ],
+                'maintain': [
+                    "Grilled salmon with roasted vegetables (450 kcal)",
+                    "Chicken stir-fry with noodles (480 kcal)",
+                    "Vegetable lasagna (460 kcal)"
+                ],
+                'muscle': [
+                    "Turkey meatballs with whole wheat pasta (500 kcal)",
+                    "Grilled chicken with quinoa and vegetables (520 kcal)",
+                    "Fish curry with brown rice (480 kcal)"
+                ]
+            };
+            
+            // Snack options
+            const snackOptions = [
+                "Handful of mixed nuts (200 kcal)",
+                "Apple with peanut butter (250 kcal)",
+                "Protein shake (200 kcal)",
+                "Greek yogurt with honey (180 kcal)",
+                "Rice cakes with avocado (220 kcal)",
+                "Hard-boiled eggs (140 kcal)",
+                "Hummus with carrot sticks (150 kcal)",
+                "Protein bar (220 kcal)"
+            ];
+            
+            // Select meals based on goal
+            const breakfast = breakfastOptions[goal][Math.floor(Math.random() * 3)];
+            const lunch = lunchOptions[goal][Math.floor(Math.random() * 3)];
+            const dinner = dinnerOptions[goal][Math.floor(Math.random() * 3)];
+            const snack1 = snackOptions[Math.floor(Math.random() * snackOptions.length)];
+            const snack2 = snackOptions[Math.floor(Math.random() * snackOptions.length)];
+            const snack3 = snackOptions[Math.floor(Math.random() * snackOptions.length)];
+            
+            // Display the plan
+            document.getElementById('breakfast-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${breakfast.split(' (')[0]}</p>
+                <p class="text-purple-600 font-medium mb-3">${breakfast.split('(')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Nutrition:</span> Protein ${Math.round(protein*0.25)}g, Carbs ${Math.round(carbs*0.25)}g, Fats ${Math.round(fats*0.25)}g</p>
+                </div>
+                <p class="mt-4 text-sm text-gray-500"><i class="fas fa-clock mr-2"></i>Best time: 7-9 AM</p>
+            `;
+            
+            document.getElementById('lunch-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${lunch.split(' (')[0]}</p>
+                <p class="text-blue-600 font-medium mb-3">${lunch.split('(')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Nutrition:</span> Protein ${Math.round(protein*0.35)}g, Carbs ${Math.round(carbs*0.35)}g, Fats ${Math.round(fats*0.35)}g</p>
+                </div>
+                <p class="mt-4 text-sm text-gray-500"><i class="fas fa-clock mr-2"></i>Best time: 12-2 PM</p>
+            `;
+            
+            document.getElementById('dinner-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${dinner.split(' (')[0]}</p>
+                <p class="text-indigo-600 font-medium mb-3">${dinner.split('(')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Nutrition:</span> Protein ${Math.round(protein*0.3)}g, Carbs ${Math.round(carbs*0.3)}g, Fats ${Math.round(fats*0.3)}g</p>
+                </div>
+                <p class="mt-4 text-sm text-gray-500"><i class="fas fa-clock mr-2"></i>Best time: 7-9 PM</p>
+            `;
+            
+            // Display snacks
+            document.getElementById('snacks-plan').innerHTML = `
+                <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                    <p class="font-semibold text-green-700">Morning Snack</p>
+                    <p class="text-gray-700">${snack1}</p>
+                </div>
+                <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p class="font-semibold text-yellow-700">Afternoon Snack</p>
+                    <p class="text-gray-700">${snack2}</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <p class="font-semibold text-blue-700">Evening Snack</p>
+                    <p class="text-gray-700">${snack3}</p>
+                </div>
+                <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                    <p class="font-semibold text-purple-700">Hydration</p>
+                    <p class="text-gray-700">Drink 3-4 liters of water daily</p>
+                </div>
+            `;
+            
+            // Add notes based on goal
+            let notes = '';
+            switch(goal) {
+                case 'weight-loss':
+                    notes = "• Create a calorie deficit of 300-500 calories daily<br>• Focus on protein to preserve muscle mass<br>• Include high-fiber foods for satiety<br>• Limit processed foods and added sugars<br>• Exercise regularly (150+ minutes per week)";
+                    break;
+                case 'weight-gain':
+                    notes = "• Create a calorie surplus of 300-500 calories daily<br>• Focus on calorie-dense nutritious foods<br>• Eat 5-6 smaller meals throughout the day<br>• Include strength training to build muscle<br>• Monitor progress weekly";
+                    break;
+                case 'muscle':
+                    notes = "• Consume 1.6-2.2g protein per kg body weight<br>• Time protein intake around workouts<br>• Include complex carbs for energy<br>• Healthy fats for hormone production<br>• Progressive overload in training";
+                    break;
+                default:
+                    notes = "• Maintain calorie balance for weight maintenance<br>• Focus on nutrient-dense whole foods<br>• Include variety for all essential nutrients<br>• Regular physical activity<br>• Monitor weight weekly";
+            }
+            
+            document.getElementById('plan-notes').innerHTML = `
+                <p>• This plan is generated based on the information you provided and should be used as a general guideline.</p>
+                <p>• Consult with a healthcare professional before making significant dietary changes.</p>
+                <p>• Individual results may vary based on metabolism, adherence, and other factors.</p>
+                <p class="mt-4 font-medium">Goal-Specific Recommendations:</p>
+                <div class="mt-2">${notes}</div>
+            `;
+        }
+        
+        function generateMedicalMealPlan(condition, severity, weight, allergies) {
+            let breakfast, lunch, dinner, notes = '';
+            let snackOptions = [];
+            
+            switch(condition) {
+                case 'diabetes':
+                    breakfast = "Vegetable omelet with whole grain toast (350 kcal) - Low glycemic index";
+                    lunch = "Grilled chicken with quinoa and steamed vegetables (500 kcal) - High fiber";
+                    dinner = "Baked salmon with roasted Brussels sprouts and cauliflower mash (550 kcal) - Omega-3 rich";
+                    snackOptions = ["Handful of almonds (15-20)", "Greek yogurt with cinnamon", "Apple slices with peanut butter"];
+                    notes = "• Focus on low glycemic index foods and balanced meals<br>• Limit simple carbohydrates and added sugars<br>• Include fiber-rich foods to help regulate blood sugar<br>• Monitor blood sugar levels regularly<br>• Eat at consistent times each day";
+                    break;
+                    
+                case 'hypertension':
+                    breakfast = "Oatmeal with banana and flaxseeds (300 kcal) - Low sodium";
+                    lunch = "Lentil soup with whole grain bread and side salad (450 kcal) - Potassium rich";
+                    dinner = "Grilled turkey with roasted sweet potatoes and green beans (500 kcal) - Heart healthy";
+                    snackOptions = ["Banana with walnuts", "Low-fat yogurt", "Celery sticks"];
+                    notes = "• Reduce sodium intake to less than 1500mg per day<br>• Increase potassium-rich foods like bananas, sweet potatoes, and spinach<br>• Limit processed foods and restaurant meals<br>• Monitor blood pressure regularly<br>• Limit alcohol consumption";
+                    break;
+                    
+                case 'cholesterol':
+                    breakfast = "Greek yogurt with walnuts and blueberries (350 kcal) - Omega-3 rich";
+                    lunch = "Grilled salmon salad with olive oil dressing (500 kcal) - Heart healthy fats";
+                    dinner = "Lean beef with barley and roasted vegetables (550 kcal) - High fiber";
+                    snackOptions = ["Mixed nuts and seeds", "Apple with almond butter", "Avocado toast"];
+                    notes = "• Increase intake of omega-3 fatty acids and soluble fiber<br>• Limit saturated fats found in fatty meats and full-fat dairy<br>• Include plant sterols from nuts and seeds<br>• Avoid trans fats completely<br>• Regular aerobic exercise";
+                    break;
+                    
+                default:
+                    breakfast = "Balanced meal based on your condition";
+                    lunch = "Balanced meal based on your condition";
+                    dinner = "Balanced meal based on your condition";
+                    snackOptions = ["Fresh fruit", "Mixed nuts", "Yogurt"];
+            }
+            
+            // Adjust for severity
+            if (severity === 'severe') {
+                notes += "<br>• Strict adherence to dietary restrictions is recommended due to condition severity.<br>• Regular medical check-ups are essential.<br>• Consider consulting a registered dietitian.";
+            }
+            
+            // Adjust for allergies
+            if (allergies !== 'none') {
+                notes += `<br>• Avoid foods containing ${allergies} due to allergies.`;
+            }
+            
+            // Display the plan
+            document.getElementById('breakfast-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${breakfast.split(' - ')[0]}</p>
+                <p class="text-purple-600 font-medium mb-3">${breakfast.split(' - ')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Special:</span> Designed for ${condition} management</p>
+                </div>
+            `;
+            
+            document.getElementById('lunch-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${lunch.split(' - ')[0]}</p>
+                <p class="text-blue-600 font-medium mb-3">${lunch.split(' - ')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Special:</span> Supports ${condition} management</p>
+                </div>
+            `;
+            
+            document.getElementById('dinner-plan').innerHTML = `
+                <p class="font-semibold text-lg mb-2">${dinner.split(' - ')[0]}</p>
+                <p class="text-indigo-600 font-medium mb-3">${dinner.split(' - ')[1]}</p>
+                <div class="bg-gray-50 p-3 rounded-lg">
+                    <p class="text-sm text-gray-600"><span class="font-medium">Special:</span> Evening meal for ${condition}</p>
+                </div>
+            `;
+            
+            // Display snacks
+            document.getElementById('snacks-plan').innerHTML = `
+                <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                    <p class="font-semibold text-green-700">Morning Snack</p>
+                    <p class="text-gray-700">${snackOptions[0] || "Fresh fruit"}</p>
+                </div>
+                <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                    <p class="font-semibold text-yellow-700">Afternoon Snack</p>
+                    <p class="text-gray-700">${snackOptions[1] || "Mixed nuts"}</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <p class="font-semibold text-blue-700">Evening Snack</p>
+                    <p class="text-gray-700">${snackOptions[2] || "Yogurt"}</p>
+                </div>
+                <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                    <p class="font-semibold text-red-700">Important</p>
+                    <p class="text-gray-700">Consult doctor before following this plan</p>
+                </div>
+            `;
+            
+            document.getElementById('plan-notes').innerHTML = notes;
+        }
+        
+        // Handle browser back/forward buttons
+        window.addEventListener('popstate', function() {
+            const hash = window.location.hash.substring(1);
+            if (pageManager.pages.includes(hash)) {
+                pageManager.navigateTo(hash);
+            }
+        });
+    </script>
+</body>
+</html>
